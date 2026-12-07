@@ -42,8 +42,8 @@ The common thread — self-hostable, and your keys never leave your machine.
 ## Telemetry
 
 <div align="center">
-  <img height="178" src="https://github-readme-stats.vercel.app/api?username=YimoLab&show_icons=true&hide_border=true&bg_color=F5F8FB&title_color=0B63F6&icon_color=0B63F6&text_color=334E68&include_all_commits=true&count_private=true&rank_icon=github" alt="GitHub stats" />
-  <img height="178" src="https://github-readme-stats.vercel.app/api/top-langs/?username=YimoLab&layout=compact&hide_border=true&bg_color=F5F8FB&title_color=0B63F6&text_color=334E68&langs_count=8" alt="Top languages" />
+  <img height="178" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/stats.svg" alt="GitHub stats" />
+  <img height="178" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/langs.svg" alt="Top languages" />
 </div>
 
 <div align="center">
@@ -51,7 +51,7 @@ The common thread — self-hostable, and your keys never leave your machine.
 </div>
 
 <div align="center">
-  <img width="98%" src="https://github-readme-activity-graph.vercel.app/graph?username=YimoLab&bg_color=F5F8FB&color=334E68&line=0B63F6&point=0B63F6&area=true&area_color=0B63F6&hide_border=true" alt="Contribution graph" />
+  <img width="98%" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/graph.svg" alt="Contribution graph" />
 </div>
 <p align="center"><sub>Day-to-day work happens on <a href="https://codeberg.org/YimoLab">Codeberg</a>; the numbers here only reflect GitHub activity.</sub></p>
 

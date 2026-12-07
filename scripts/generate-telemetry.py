@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""Generate the three telemetry SVGs from GitHub's own GraphQL API."""
+
+import json
+import os
+import urllib.request
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+
+LOGIN = os.environ.get("GITHUB_LOGIN", "YimoLab")
+TOKEN = os.environ["GITHUB_TOKEN"]
+OUT = os.environ.get("OUT_DIR", "dist")
+
+API = "https://api.github.com/graphql"
+BG = "F5F8FB"
+INK = "0A1A2B"
+MUTED = "334E68"
+BLUE = "0B63F6"
+BLUES = ["0B63F6", "3D82F8", "6BA2FA", "99C2FC", "C7E1FE", "E5F0FD"]
+HEAT = ["EBF2F9", "D3E2F2", "B7CEE8", "7FA8DC", BLUE]
+
+
+def gql(query, variables):
+    req = urllib.request.Request(
+        API,
+        data=json.dumps({"query": query, "variables": variables}).encode("utf-8"),
+        headers={
+            "Authorization": "bearer " + TOKEN,
+            "Content-Type": "application/json",
+            "User-Agent": "telemetry-generator",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=30) as response:
+        body = json.load(response)
+    if body.get("errors"):
+        raise RuntimeError(json.dumps(body["errors"], ensure_ascii=False))
+    return body["data"]
+
+
+def iso(value):
+    return value.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def collect_days():
+    user = gql(
+        "query($login: String!) { user(login: $login) { createdAt } }",
+        {"login": LOGIN},
+    )["user"]
+    created = datetime.strptime(user["createdAt"], "%Y-%m-%dT%H:%M:%SZ").replace(
+        tzinfo=timezone.utc
+    )
+    now = datetime.now(timezone.utc)
+
+    query = """
+    query($login: String!, $from: DateTime!, $to: DateTime!) {
+      user(login: $login) {
+        contributionsCollection(from: $from, to: $to) {
+          contributionsCalendar: contributionCalendar {
+            totalContributions
+            weeks { contributionDays { date contributionCount } }
+          }
+        }
+      }
+    }
+    """
+    days = []
+    total = 0
+    for year in range(created.year, now.year + 1):
+        start = datetime(year, 1, 1, tzinfo=timezone.utc)
+        end = (
+            datetime(year + 1, 1, 1, tzinfo=timezone.utc)
+            if year < now.year
+            else now + timedelta(days=1)
+        )
+        data = gql(query, {"login": LOGIN, "from": iso(start), "to": iso(end)})
+        calendar = (data["user"] or {}).get("contributionsCollection") or {}
+        calendar = calendar.get("contributionsCalendar") or {}
+        total += calendar.get("totalContributions", 0)
+        for week in calendar.get("weeks", []):
+            for day in week["contributionDays"]:
+                days.append((day["date"], day["contributionCount"]))
+    return total, days
+
+
+def collect_profile():
+    query = """
+    query($login: String!, $cursor: String) {
+      user(login: $login) {
+        followers { totalCount }
+        repositories(first: 100, after: $cursor, ownerAffiliations: [OWNER],
+                     orderBy: {field: NAME, direction: ASC}) {
+          pageInfo { hasNextPage endCursor }
+          nodes {
+            primaryLanguage { name color }
+            stargazerCount
+            isFork
+          }
+        }
+      }
+    }
+    """
+    languages = Counter()
+    followers = 0
+    repos = 0
+    stars = 0
+    cursor = None
+    while True:
+        data = gql(query, {"login": LOGIN, "cursor": cursor})["user"]
+        followers = data["followers"]["totalCount"]
+        result = data["repositories"]
+        for repo in result["nodes"]:
+            if repo["isFork"]:
+                continue
+            repos += 1
+            stars += repo["stargazerCount"]
+            lang = (repo["primaryLanguage"] or {}).get("name")
+            if lang:
+                languages[lang] += 1
+        if not result["pageInfo"]["hasNextPage"]:
+            break
+        cursor = result["pageInfo"]["endCursor"]
+    return followers, repos, stars, languages
+
+
+def streaks(days):
+    active = {datetime.strptime(date, "%Y-%m-%d").date() for date, count in days if count}
+    today = datetime.now(timezone.utc).date()
+    cursor = today if today in active else today - timedelta(days=1)
+    current = 0
+    while cursor in active:
+        current += 1
+        cursor -= timedelta(days=1)
+
+    longest = 0
+    run = 0
+    previous = None
+    for day in sorted(active):
+        run = run + 1 if previous and (day - previous).days == 1 else 1
+        longest = max(longest, run)
+        previous = day
+    return current, longest
+
+
+def svg(body, width, height):
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img">'
+        f'<rect width="{width}" height="{height}" rx="12" fill="#{BG}"/>{body}</svg>'
+    )
+
+
+def text(x, y, content, size=13, fill=MUTED, weight=400, anchor="start", extra=""):
+    return (
+        f'<text x="{x}" y="{y}" fill="#{fill}" font-family="-apple-system,'
+        f'BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="{size}" '
+        f'font-weight="{weight}" text-anchor="{anchor}" {extra}>{content}</text>'
+    )
+
+
+def stats_svg(total, current, longest, followers, repos, stars):
+    metrics = [
+        ("CONTRIBUTIONS", total),
+        ("FOLLOWERS", followers),
+        ("REPOSITORIES", repos),
+        ("STARS", stars),
+    ]
+    parts = [
+        text(22, 30, "GITHUB / TELEMETRY", 12, BLUE, 700, extra='letter-spacing="1.4"'),
+        '<line x1="22" y1="42" x2="418" y2="42" stroke="#D3E2F2"/>',
+    ]
+    for index, (label, value) in enumerate(metrics):
+        x = 22 + index * 103
+        parts.append(text(x, 92, str(value), 30, INK, 700))
+        parts.append(text(x, 114, label, 10, MUTED, 600, extra='letter-spacing="0.6"'))
+    parts.append(
+        text(
+            22,
+            152,
+            f"CURRENT STREAK {current}   ·   LONGEST STREAK {longest}",
+            11,
+            MUTED,
+        )
+    )
+    return svg("".join(parts), 440, 178)
+
+
+def langs_svg(languages):
+    top = languages.most_common(6)
+    maximum = top[0][1] if top else 1
+    parts = [
+        text(22, 30, "TOP LANGUAGES", 12, BLUE, 700, extra='letter-spacing="1.4"'),
+        '<line x1="22" y1="42" x2="418" y2="42" stroke="#D3E2F2"/>',
+    ]
+    if not top:
+        parts.append(text(22, 90, "No public repositories yet", 13, MUTED))
+    for index, (name, count) in enumerate(top):
+        y = 64 + index * 19
+        parts.append(text(22, y + 9, name, 11, INK, 600))
+        parts.append(
+            f'<rect x="130" y="{y}" width="230" height="11" rx="3" fill="#E5F0FD"/>'
+        )
+        parts.append(
+            f'<rect x="130" y="{y}" width="{max(6, 230 * count / maximum):.1f}" '
+            f'height="11" rx="3" fill="#{BLUES[index % len(BLUES)]}"/>'
+        )
+        parts.append(text(418, y + 9, str(count), 11, MUTED, 600, "end"))
+    return svg("".join(parts), 440, 178)
+
+
+def graph_svg(days):
+    by_date = {date: count for date, count in days}
+    end = datetime.now(timezone.utc).date()
+    start = end - timedelta(days=364)
+    cell, gap, left, top = 13, 3, 34, 26
+    parts = [
+        text(34, 18, "CONTRIBUTION ACTIVITY · LAST 365 DAYS", 11, BLUE, 700,
+             extra='letter-spacing="1.2"'),
+    ]
+    for week in range(53):
+        for weekday in range(7):
+            day = start + timedelta(days=week * 7 + weekday)
+            if day > end:
+                continue
+            level = min(4, by_date.get(day.isoformat(), 0))
+            x = left + week * (cell + gap)
+            y = top + weekday * (cell + gap)
+            parts.append(
+                f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="3" '
+                f'fill="#{HEAT[level]}"/>'
+            )
+    parts.append(text(34, 146, "LESS", 10, MUTED))
+    for index, color in enumerate(HEAT):
+        parts.append(
+            f'<rect x="{62 + index * 16}" y="136" width="11" height="11" rx="3" '
+            f'fill="#{color}"/>'
+        )
+    parts.append(text(150, 146, "MORE", 10, MUTED))
+    return svg("".join(parts), 860, 162)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    total, days = collect_days()
+    followers, repos, stars, languages = collect_profile()
+    current, longest = streaks(days)
+
+    files = {
+        "stats.svg": stats_svg(total, current, longest, followers, repos, stars),
+        "langs.svg": langs_svg(languages),
+        "graph.svg": graph_svg(days),
+    }
+    for name, content in files.items():
+        path = os.path.join(OUT, name)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(content)
+        print(f"wrote {path}")
+
+
+if __name__ == "__main__":
+    main()
