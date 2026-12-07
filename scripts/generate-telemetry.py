@@ -80,7 +80,7 @@ def collect_days():
         for week in calendar.get("weeks", []):
             for day in week["contributionDays"]:
                 days.append((day["date"], day["contributionCount"]))
-    return total, days
+    return total, days, created.year
 
 
 def collect_profile():
@@ -158,7 +158,7 @@ def text(x, y, content, size=13, fill=MUTED, weight=400, anchor="start", extra="
     )
 
 
-def stats_svg(total, current, longest, followers, repos, stars):
+def stats_svg(total, followers, repos, stars, since):
     metrics = [
         ("CONTRIBUTIONS", total),
         ("FOLLOWERS", followers),
@@ -166,46 +166,38 @@ def stats_svg(total, current, longest, followers, repos, stars):
         ("STARS", stars),
     ]
     parts = [
-        text(22, 30, "GITHUB / TELEMETRY", 12, BLUE, 700, extra='letter-spacing="1.4"'),
-        '<line x1="22" y1="42" x2="418" y2="42" stroke="#D3E2F2"/>',
+        text(20, 30, "GITHUB / TELEMETRY", 12, BLUE, 700, extra='letter-spacing="1.4"'),
+        '<line x1="20" y1="42" x2="376" y2="42" stroke="#D3E2F2"/>',
     ]
     for index, (label, value) in enumerate(metrics):
-        x = 22 + index * 103
-        parts.append(text(x, 92, str(value), 30, INK, 700))
-        parts.append(text(x, 114, label, 10, MUTED, 600, extra='letter-spacing="0.6"'))
-    parts.append(
-        text(
-            22,
-            152,
-            f"CURRENT STREAK {current}   ·   LONGEST STREAK {longest}",
-            11,
-            MUTED,
-        )
-    )
-    return svg("".join(parts), 440, 178)
+        x = 20 + index * 89
+        parts.append(text(x, 110, str(value), 32, INK, 700))
+        parts.append(text(x, 132, label, 9, MUTED, 600, extra='letter-spacing="0.4"'))
+    parts.append(text(20, 160, f"SINCE {since}  ·  GITHUB-SIDE ONLY", 10, MUTED))
+    return svg("".join(parts), 396, 178)
 
 
 def langs_svg(languages):
     top = languages.most_common(6)
     maximum = top[0][1] if top else 1
     parts = [
-        text(22, 30, "TOP LANGUAGES", 12, BLUE, 700, extra='letter-spacing="1.4"'),
-        '<line x1="22" y1="42" x2="418" y2="42" stroke="#D3E2F2"/>',
+        text(20, 30, "TOP LANGUAGES", 12, BLUE, 700, extra='letter-spacing="1.4"'),
+        '<line x1="20" y1="42" x2="376" y2="42" stroke="#D3E2F2"/>',
     ]
     if not top:
-        parts.append(text(22, 90, "No public repositories yet", 13, MUTED))
+        parts.append(text(20, 90, "No public repositories yet", 13, MUTED))
     for index, (name, count) in enumerate(top):
-        y = 64 + index * 19
-        parts.append(text(22, y + 9, name, 11, INK, 600))
+        y = 62 + index * 19
+        parts.append(text(20, y + 9, name, 11, INK, 600))
         parts.append(
-            f'<rect x="130" y="{y}" width="230" height="11" rx="3" fill="#E5F0FD"/>'
+            f'<rect x="118" y="{y}" width="210" height="11" rx="3" fill="#E5F0FD"/>'
         )
         parts.append(
-            f'<rect x="130" y="{y}" width="{max(6, 230 * count / maximum):.1f}" '
+            f'<rect x="118" y="{y}" width="{max(6, 210 * count / maximum):.1f}" '
             f'height="11" rx="3" fill="#{BLUES[index % len(BLUES)]}"/>'
         )
-        parts.append(text(418, y + 9, str(count), 11, MUTED, 600, "end"))
-    return svg("".join(parts), 440, 178)
+        parts.append(text(376, y + 9, str(count), 11, MUTED, 600, "end"))
+    return svg("".join(parts), 396, 178)
 
 
 def graph_svg(days):
@@ -241,12 +233,11 @@ def graph_svg(days):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    total, days = collect_days()
+    total, days, since = collect_days()
     followers, repos, stars, languages = collect_profile()
-    current, longest = streaks(days)
 
     files = {
-        "stats.svg": stats_svg(total, current, longest, followers, repos, stars),
+        "stats.svg": stats_svg(total, followers, repos, stars, since),
         "langs.svg": langs_svg(languages),
         "graph.svg": graph_svg(days),
     }
