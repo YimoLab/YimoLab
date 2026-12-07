@@ -3,6 +3,7 @@
 
 import json
 import os
+import sys
 import urllib.request
 from collections import Counter
 from datetime import datetime, timedelta, timezone
@@ -66,11 +67,11 @@ def collect_days():
     days = []
     total = 0
     for year in range(created.year, now.year + 1):
-        start = datetime(year, 1, 1, tzinfo=timezone.utc)
+        start = max(datetime(year, 1, 1, tzinfo=timezone.utc), created)
         end = (
             datetime(year + 1, 1, 1, tzinfo=timezone.utc)
             if year < now.year
-            else now + timedelta(days=1)
+            else now
         )
         data = gql(query, {"login": LOGIN, "from": iso(start), "to": iso(end)})
         calendar = (data["user"] or {}).get("contributionsCollection") or {}
@@ -257,4 +258,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:
+        import traceback
+        print("Telemetry generation failed:", file=sys.stderr)
+        traceback.print_exc()
+        sys.exit(1)
