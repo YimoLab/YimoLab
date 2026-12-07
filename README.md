@@ -42,8 +42,8 @@
 ## 遥测 · Telemetry
 
 <div align="center">
-  <img height="178" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/stats-zh.svg" alt="GitHub 统计" />
-  <img height="178" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/langs-zh.svg" alt="主要语言" />
+  <img height="178" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/stats-zh.svg?v=2" alt="GitHub 统计" />
+  <img height="178" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/langs-zh.svg?v=2" alt="主要语言" />
 </div>
 
 <div align="center">
@@ -51,7 +51,7 @@
 </div>
 
 <div align="center">
-  <img width="98%" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/graph-zh.svg" alt="贡献曲线" />
+  <img width="98%" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/graph-zh.svg?v=2" alt="贡献曲线" />
 </div>
 <p align="center"><sub>主要开发在 <a href="https://codeberg.org/YimoLab">Codeberg</a>，这里的数字只反映 GitHub 侧的活动。</sub></p>
 

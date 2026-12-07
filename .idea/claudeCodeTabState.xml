@@ -10,8 +10,8 @@
               <option name="provider" value="claude" />
               <option name="sessionId" value="18b1a1a9-481d-4f76-9080-c3a031865b50" />
               <option name="cwd" value="C:\Users\CasuaIness\Desktop\DSH-Temp\github-profile" />
-              <option name="model" value="auto/hy4-flash[1m]" />
-              <option name="permissionMode" value="default" />
+              <option name="model" value="claude-sonnet-5[1m]" />
+              <option name="permissionMode" value="bypassPermissions" />
               <option name="claudeSupplierId" value="__cli_login__" />
               <option name="codexSupplierId" value="__session_supplier_unavailable__" />
               <option name="ompApprovalMode" value="" />
