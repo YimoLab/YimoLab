@@ -42,8 +42,8 @@ The common thread — self-hostable, and your keys never leave your machine.
 ## Telemetry
 
 <div align="center">
-  <img height="178" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/stats.svg" alt="GitHub stats" />
-  <img height="178" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/langs.svg" alt="Top languages" />
+  <img height="178" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/stats-en.svg" alt="GitHub stats" />
+  <img height="178" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/langs-en.svg" alt="Top languages" />
 </div>
 
 <div align="center">
@@ -51,7 +51,7 @@ The common thread — self-hostable, and your keys never leave your machine.
 </div>
 
 <div align="center">
-  <img width="98%" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/graph.svg" alt="Contribution graph" />
+  <img width="98%" src="https://raw.githubusercontent.com/YimoLab/YimoLab/output/graph-en.svg" alt="Contribution graph" />
 </div>
 <p align="center"><sub>Day-to-day work happens on <a href="https://codeberg.org/YimoLab">Codeberg</a>; the numbers here only reflect GitHub activity.</sub></p>
 

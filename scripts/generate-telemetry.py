@@ -19,6 +19,39 @@ MUTED = "334E68"
 BLUE = "0B63F6"
 BLUES = ["0B63F6", "3D82F8", "6BA2FA", "99C2FC", "C7E1FE", "E5F0FD"]
 HEAT = ["EBF2F9", "D3E2F2", "B7CEE8", "7FA8DC", BLUE]
+FONT = (
+    "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,"
+    "'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC',sans-serif"
+)
+
+TEXT = {
+    "zh": {
+        "stats_title": "GITHUB / 遥测",
+        "contributions": "贡献",
+        "followers": "关注者",
+        "repositories": "仓库",
+        "stars": "星标",
+        "since": "始于 {year} · 仅 GitHub 侧",
+        "langs_title": "主要语言",
+        "no_repos": "暂无公开仓库",
+        "graph_title": "贡献活跃度 · 近 365 天",
+        "less": "少",
+        "more": "多",
+    },
+    "en": {
+        "stats_title": "GITHUB / TELEMETRY",
+        "contributions": "CONTRIBUTIONS",
+        "followers": "FOLLOWERS",
+        "repositories": "REPOSITORIES",
+        "stars": "STARS",
+        "since": "SINCE {year} · GITHUB-SIDE ONLY",
+        "langs_title": "TOP LANGUAGES",
+        "no_repos": "No public repositories yet",
+        "graph_title": "CONTRIBUTION ACTIVITY · LAST 365 DAYS",
+        "less": "LESS",
+        "more": "MORE",
+    },
+}
 
 
 def gql(query, variables):
@@ -152,40 +185,41 @@ def svg(body, width, height):
 
 def text(x, y, content, size=13, fill=MUTED, weight=400, anchor="start", extra=""):
     return (
-        f'<text x="{x}" y="{y}" fill="#{fill}" font-family="-apple-system,'
-        f'BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="{size}" '
+        f'<text x="{x}" y="{y}" fill="#{fill}" font-family="{FONT}" font-size="{size}" '
         f'font-weight="{weight}" text-anchor="{anchor}" {extra}>{content}</text>'
     )
 
 
-def stats_svg(total, followers, repos, stars, since):
+def stats_svg(total, followers, repos, stars, since, lang):
+    t = TEXT[lang]
     metrics = [
-        ("CONTRIBUTIONS", total),
-        ("FOLLOWERS", followers),
-        ("REPOSITORIES", repos),
-        ("STARS", stars),
+        (t["contributions"], total),
+        (t["followers"], followers),
+        (t["repositories"], repos),
+        (t["stars"], stars),
     ]
     parts = [
-        text(20, 30, "GITHUB / TELEMETRY", 12, BLUE, 700, extra='letter-spacing="1.4"'),
+        text(20, 30, t["stats_title"], 12, BLUE, 700, extra='letter-spacing="1.4"'),
         '<line x1="20" y1="42" x2="376" y2="42" stroke="#D3E2F2"/>',
     ]
     for index, (label, value) in enumerate(metrics):
         x = 20 + index * 89
         parts.append(text(x, 110, str(value), 32, INK, 700))
         parts.append(text(x, 132, label, 9, MUTED, 600, extra='letter-spacing="0.4"'))
-    parts.append(text(20, 160, f"SINCE {since}  ·  GITHUB-SIDE ONLY", 10, MUTED))
+    parts.append(text(20, 160, t["since"].format(year=since), 10, MUTED))
     return svg("".join(parts), 396, 178)
 
 
-def langs_svg(languages):
+def langs_svg(languages, lang):
+    t = TEXT[lang]
     top = languages.most_common(6)
     maximum = top[0][1] if top else 1
     parts = [
-        text(20, 30, "TOP LANGUAGES", 12, BLUE, 700, extra='letter-spacing="1.4"'),
+        text(20, 30, t["langs_title"], 12, BLUE, 700, extra='letter-spacing="1.4"'),
         '<line x1="20" y1="42" x2="376" y2="42" stroke="#D3E2F2"/>',
     ]
     if not top:
-        parts.append(text(20, 90, "No public repositories yet", 13, MUTED))
+        parts.append(text(20, 90, t["no_repos"], 13, MUTED))
     for index, (name, count) in enumerate(top):
         y = 62 + index * 19
         parts.append(text(20, y + 9, name, 11, INK, 600))
@@ -200,13 +234,14 @@ def langs_svg(languages):
     return svg("".join(parts), 396, 178)
 
 
-def graph_svg(days):
+def graph_svg(days, lang):
+    t = TEXT[lang]
     by_date = {date: count for date, count in days}
     end = datetime.now(timezone.utc).date()
     start = end - timedelta(days=364)
     cell, gap, left, top = 13, 3, 34, 26
     parts = [
-        text(34, 18, "CONTRIBUTION ACTIVITY · LAST 365 DAYS", 11, BLUE, 700,
+        text(34, 18, t["graph_title"], 11, BLUE, 700,
              extra='letter-spacing="1.2"'),
     ]
     for week in range(53):
@@ -221,13 +256,13 @@ def graph_svg(days):
                 f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="3" '
                 f'fill="#{HEAT[level]}"/>'
             )
-    parts.append(text(34, 146, "LESS", 10, MUTED))
+    parts.append(text(34, 146, t["less"], 10, MUTED))
     for index, color in enumerate(HEAT):
         parts.append(
             f'<rect x="{62 + index * 16}" y="136" width="11" height="11" rx="3" '
             f'fill="#{color}"/>'
         )
-    parts.append(text(150, 146, "MORE", 10, MUTED))
+    parts.append(text(150, 146, t["more"], 10, MUTED))
     return svg("".join(parts), 860, 162)
 
 
@@ -236,16 +271,17 @@ def main():
     total, days, since = collect_days()
     followers, repos, stars, languages = collect_profile()
 
-    files = {
-        "stats.svg": stats_svg(total, followers, repos, stars, since),
-        "langs.svg": langs_svg(languages),
-        "graph.svg": graph_svg(days),
-    }
-    for name, content in files.items():
-        path = os.path.join(OUT, name)
-        with open(path, "w", encoding="utf-8") as handle:
-            handle.write(content)
-        print(f"wrote {path}")
+    for lang in ("zh", "en"):
+        files = {
+            f"stats-{lang}.svg": stats_svg(total, followers, repos, stars, since, lang),
+            f"langs-{lang}.svg": langs_svg(languages, lang),
+            f"graph-{lang}.svg": graph_svg(days, lang),
+        }
+        for name, content in files.items():
+            path = os.path.join(OUT, name)
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(content)
+            print(f"wrote {path}")
 
 
 if __name__ == "__main__":
